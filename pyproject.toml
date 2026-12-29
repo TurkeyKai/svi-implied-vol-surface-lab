@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "svi-implied-vol-surface-lab"
+version = "0.1.0"
+description = "Gatheral Raw SVI implied volatility smile calibration, butterfly/calendar arbitrage checks & warm SVG vol-surface report"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Kai Teng (TurkeyKai)" }]
+
+[project.scripts]
+svi-implied-vol-surface-lab = "svi_vol_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
