@@ -11,9 +11,11 @@ from .engine import (
     svi_implied_vol,
     svi_total_variance,
 )
+from .lm_studio import DEFAULT_LM_STUDIO_URL, explain_svi_via_lm_studio
 from .report import generate_html_report
 
 __all__ = [
+    "DEFAULT_LM_STUDIO_URL",
     "SVIParams",
     "SVICalibration",
     "svi_total_variance",
@@ -23,5 +25,6 @@ __all__ = [
     "check_calendar_arbitrage",
     "calibrate_svi_slice",
     "demo_equity_smile",
+    "explain_svi_via_lm_studio",
     "generate_html_report",
 ]
