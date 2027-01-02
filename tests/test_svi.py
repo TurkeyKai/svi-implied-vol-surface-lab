@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import io
+import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest.mock import patch
 
 from svi_vol_lab import (
     SVIParams,
@@ -13,10 +17,12 @@ from svi_vol_lab import (
     check_calendar_arbitrage,
     demo_equity_smile,
     durrleman_g,
+    explain_svi_via_lm_studio,
     generate_html_report,
     svi_implied_vol,
     svi_total_variance,
 )
+from svi_vol_lab.cli import main as cli_main
 
 
 class TestSVIVolLab(unittest.TestCase):
@@ -66,6 +72,33 @@ class TestSVIVolLab(unittest.TestCase):
             self.assertTrue(out.exists())
             self.assertIn("<svg", doc)
             self.assertIn("Gatheral Raw SVI", doc)
+
+    def test_lm_studio_offline_fallback(self) -> None:
+        t, ks, ivs = demo_equity_smile()
+        cal = calibrate_svi_slice(t, ks, ivs)
+        with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+            txt, live = explain_svi_via_lm_studio(cal)
+        self.assertFalse(live)
+        self.assertIn("Offline Vol Surface Desk Note", txt)
+
+    def test_lm_studio_live_mock(self) -> None:
+        t, ks, ivs = demo_equity_smile()
+        cal = calibrate_svi_slice(t, ks, ivs)
+        class _R(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return None
+        with patch("urllib.request.urlopen", return_value=_R(json.dumps({"choices": [{"message": {"content": "SVI slice passes Durrleman butterfly check."}}]}).encode())):
+            txt, live = explain_svi_via_lm_studio(cal)
+        self.assertTrue(live)
+        self.assertIn("Durrleman", txt)
+
+    def test_cli_with_lm_studio_and_report(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "svi_cli.html"
+            with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+                rc = cli_main(["--lm-studio", "--report", str(out)])
+            self.assertEqual(rc, 0)
+            self.assertIn("Vol Surface Desk Memo", out.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
