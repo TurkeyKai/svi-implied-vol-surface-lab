@@ -36,7 +36,16 @@ def _smile_svg(cal: SVICalibration) -> str:
     )
 
 
-def generate_html_report(cal: SVICalibration, output_path: Optional[Path] = None) -> str:
+def generate_html_report(
+    cal: SVICalibration,
+    briefing: Optional[str] = None,
+    used_lm_studio: bool = False,
+    output_path: Optional[Path] = None,
+) -> str:
+    brief_html = ""
+    if briefing:
+        src = "Local LM Studio Live" if used_lm_studio else "Offline Deterministic Fallback"
+        brief_html = f'<div style="margin-top:16px;padding:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;"><h2>Vol Surface Desk Memo ({src})</h2><pre style="white-space:pre-wrap;font-family:inherit;margin:0;">{briefing}</pre></div>'
     p = cal.params
     rows = "".join(
         f"<tr><td>{k:+.2f}</td><td>{m * 100:.2f}%</td><td>{f * 100:.2f}%</td><td>{(f - m) * 10000:+.2f} bps</td></tr>"
@@ -67,6 +76,7 @@ table{{width:100%;border-collapse:collapse;margin-top:12px;}} th,td{{padding:9px
 <h2>Strike-by-Strike Fit Diagnostics</h2>
 <table><thead><tr><th>Log-Moneyness k</th><th>Market IV</th><th>SVI Fitted IV</th><th>Error</th></tr></thead>
 <tbody>{rows}</tbody></table>
+{brief_html}
 </div></body></html>"""
     if output_path is not None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
